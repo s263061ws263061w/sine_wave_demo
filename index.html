@@ -19,18 +19,18 @@ body {
 }
 
 main {
+  width: 100%;
   max-width: 1000px;
   margin: 0 auto;
-  padding: 28px 32px;
+  padding: 8px 16px;
 }
 
 .file-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-  font-size: 14px;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 13px;
 }
 
 .file-row input {
@@ -38,17 +38,12 @@ main {
   font: inherit;
 }
 
-#filename {
-  color: #667080;
-  overflow-wrap: anywhere;
-}
-
 .panel {
   background: #fff;
   border: 1px solid #e2e5ea;
   border-radius: 0;
-  padding: 22px 26px;
-  margin-bottom: 20px;
+  padding: 10px 18px;
+  margin-bottom: 10px;
 }
 
 .heading {
@@ -56,8 +51,8 @@ main {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-bottom: 8px;
-  font-size: 19px;
+  margin-bottom: 4px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -69,13 +64,13 @@ main {
 
 output {
   font-variant-numeric: tabular-nums;
-  font-size: 20px;
+  font-size: 19px;
 }
 
 canvas {
   display: block;
   width: 100%;
-  height: 155px;
+  height: 90px;
 }
 
 .control {
@@ -84,6 +79,7 @@ canvas {
   gap: 14px;
   color: #56606d;
   font-size: 13px;
+  margin-top: 4px;
 }
 
 .slider-wrap {
@@ -100,7 +96,6 @@ canvas {
   accent-color: #59758c;
 }
 
-/* スライダー中央の基準線 */
 .slider-wrap::after {
   content: "";
   position: absolute;
@@ -113,8 +108,8 @@ canvas {
 }
 
 .play {
-  width: 42px;
-  height: 42px;
+  width: 36px;
+  height: 36px;
   border: 1px solid #d7dce3;
   background: #fff;
   border-radius: 50%;
@@ -140,8 +135,8 @@ canvas {
 }
 
 .play svg {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
   fill: currentColor;
 }
 
@@ -154,18 +149,18 @@ canvas {
 }
 
 #status {
-  min-height: 1.3em;
+  min-height: 1.2em;
   color: #667080;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 @media (max-width: 520px) {
   main {
-    padding: 12px;
+    padding: 6px;
   }
 
   .panel {
-    padding: 15px;
+    padding: 8px;
   }
 
   .heading {
@@ -173,7 +168,7 @@ canvas {
   }
 
   output {
-    font-size: 17px;
+    font-size: 16px;
   }
 }
 </style>
@@ -189,7 +184,6 @@ canvas {
     accept="audio/*,.mp3,.wav,.m4a"
     aria-label="音声ファイルを選択"
   >
-  <span id="filename">未選択</span>
 </div>
 
 <section class="panel">
@@ -291,7 +285,6 @@ canvas {
   const sp = document.getElementById("splay");
 
   const fileInput = document.getElementById("file");
-  const filename = document.getElementById("filename");
   const status = document.getElementById("status");
 
   const va = new Audio();
@@ -333,7 +326,7 @@ canvas {
     return 1 + (x - 50) / 50;
   }
 
-  // 音高補正の切り替え
+  // 音高補正
   function setPitchPreservation(audio, enabled) {
     if ("preservesPitch" in audio) {
       audio.preservesPitch = enabled;
@@ -447,11 +440,10 @@ canvas {
     va.src = objectURL;
     sa.src = objectURL;
 
-    filename.textContent = file.name;
-    status.textContent = "";
-
     vp.disabled = false;
     sp.disabled = false;
+
+    status.textContent = "";
 
     applyRates();
 
