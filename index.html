@@ -56,10 +56,25 @@ main {
   font-weight: 600;
 }
 
+.heading-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.heading-description {
+  font-size: 18px;
+  font-weight: 400;
+  color: #667080;
+}
+
 .heading-right {
   display: flex;
   align-items: center;
   gap: 14px;
+  flex-shrink: 0;
 }
 
 output {
@@ -167,6 +182,10 @@ canvas {
     font-size: 15px;
   }
 
+  .heading-description {
+    font-size: 15px;
+  }
+
   output {
     font-size: 16px;
   }
@@ -189,7 +208,13 @@ canvas {
 <section class="panel">
 
   <div class="heading">
-    <span>スロー再生</span>
+
+    <div class="heading-label">
+      <span>スロー再生：</span>
+      <span class="heading-description">
+        再生速度に伴い音高が変化
+      </span>
+    </div>
 
     <div class="heading-right">
       <output class="orange" id="vout">1.00×</output>
@@ -228,7 +253,13 @@ canvas {
 <section class="panel">
 
   <div class="heading">
-    <span>タイムストレッチング</span>
+
+    <div class="heading-label">
+      <span>タイムストレッチング：</span>
+      <span class="heading-description">
+        再生速度を変えても音高が一定
+      </span>
+    </div>
 
     <div class="heading-right">
       <output class="blue" id="sout">1.00×</output>
@@ -315,7 +346,6 @@ canvas {
     </svg>
   `;
 
-  // スライダーの値を再生速度に変換
   function rate(slider) {
     const x = Number(slider.value);
 
@@ -326,7 +356,6 @@ canvas {
     return 1 + (x - 50) / 50;
   }
 
-  // 音高補正
   function setPitchPreservation(audio, enabled) {
     if ("preservesPitch" in audio) {
       audio.preservesPitch = enabled;
@@ -337,7 +366,6 @@ canvas {
     }
   }
 
-  // 再生速度の更新
   function applyRates() {
     const vr = rate(v);
     const sr = rate(s);
@@ -348,14 +376,10 @@ canvas {
     va.playbackRate = vr;
     sa.playbackRate = sr;
 
-    // スロー再生：音高補正なし
     setPitchPreservation(va, false);
-
-    // タイムストレッチング：音高補正あり
     setPitchPreservation(sa, true);
   }
 
-  // 再生ボタンの表示
   function syncButton(button, audio, name) {
     const playing = !audio.paused;
 
@@ -369,7 +393,6 @@ canvas {
     button.setAttribute("aria-pressed", String(playing));
   }
 
-  // 再生・一時停止
   async function toggle(audio, button, name) {
     if (!objectURL) return;
 
@@ -416,7 +439,6 @@ canvas {
     });
   }
 
-  // 音声ファイル読み込み
   fileInput.addEventListener("change", () => {
     const file = fileInput.files && fileInput.files[0];
 
@@ -454,7 +476,6 @@ canvas {
   v.addEventListener("input", applyRates);
   s.addEventListener("input", applyRates);
 
-  // 正弦波描画
   function draw(canvas, cycles, phase, color) {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -479,7 +500,6 @@ canvas {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    // 中心線
     ctx.strokeStyle = "#e6eaf0";
     ctx.lineWidth = 1;
 
@@ -488,7 +508,6 @@ canvas {
     ctx.lineTo(w, h / 2);
     ctx.stroke();
 
-    // 正弦波
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.5;
     ctx.lineJoin = "round";
@@ -512,7 +531,6 @@ canvas {
     ctx.stroke();
   }
 
-  // アニメーション
   function frame(now) {
     const dt = Math.min(
       Math.max((now - last) / 1000, 0),
@@ -524,19 +542,16 @@ canvas {
     const vr = rate(v);
     const sr = rate(s);
 
-    // スロー再生
     if (!va.paused) {
       phaseV += dt * 2 * Math.PI * 1.5 * vr;
       phaseV %= 2 * Math.PI;
     }
 
-    // タイムストレッチング
     if (!sa.paused) {
       phaseS += dt * 2 * Math.PI * 1.5 * sr;
       phaseS %= 2 * Math.PI;
     }
 
-    // スロー再生：周波数も変化
     draw(
       vc,
       8 * vr,
@@ -544,7 +559,6 @@ canvas {
       "#d17c30"
     );
 
-    // タイムストレッチング：周波数一定
     draw(
       sc,
       8,
