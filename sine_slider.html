@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>再生速度の比較</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f7f8fa;
+  color: #202936;
+  font-family: -apple-system, BlinkMacSystemFont,
+    "Hiragino Kaku Gothic ProN", sans-serif;
+}
+
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 32px;
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.file-row input {
+  max-width: 100%;
+  font: inherit;
+}
+
+#filename {
+  color: #667080;
+  overflow-wrap: anywhere;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #e2e5ea;
+  border-radius: 0;
+  padding: 22px 26px;
+  margin-bottom: 20px;
+}
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.heading-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+output {
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 155px;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #56606d;
+  font-size: 13px;
+}
+
+.slider-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.slider-wrap input {
+  width: 100%;
+  margin: 0;
+  accent-color: #59758c;
+}
+
+/* スライダー中央の基準線 */
+.slider-wrap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -7px;
+  height: 8px;
+  border-left: 2px solid #697789;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.play {
+  width: 42px;
+  height: 42px;
+  border: 1px solid #d7dce3;
+  background: #fff;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: #293444;
+  flex-shrink: 0;
+}
+
+.play:hover:not(:disabled) {
+  background: #f2f4f7;
+}
+
+.play:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.play:focus-visible {
+  outline: 2px solid #3979b5;
+  outline-offset: 2px;
+}
+
+.play svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+
+.orange {
+  color: #d17c30;
+}
+
+.blue {
+  color: #3979b5;
+}
+
+#status {
+  min-height: 1.3em;
+  color: #667080;
+  font-size: 13px;
+}
+
+@media (max-width: 520px) {
+  main {
+    padding: 12px;
+  }
+
+  .panel {
+    padding: 15px;
+  }
+
+  .heading {
+    font-size: 15px;
+  }
+
+  output {
+    font-size: 17px;
+  }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<div class="file-row">
+  <input
+    id="file"
+    type="file"
+    accept="audio/*,.mp3,.wav,.m4a"
+    aria-label="音声ファイルを選択"
+  >
+  <span id="filename">未選択</span>
+</div>
+
+<section class="panel">
+
+  <div class="heading">
+    <span>スロー再生</span>
+
+    <div class="heading-right">
+      <output class="orange" id="vout">1.00×</output>
+
+      <button
+        class="play"
+        id="vplay"
+        type="button"
+        aria-label="スロー再生を開始"
+        disabled>
+      </button>
+    </div>
+  </div>
+
+  <canvas id="vc"></canvas>
+
+  <div class="control">
+    <span>遅い</span>
+
+    <div class="slider-wrap">
+      <input
+        id="v"
+        type="range"
+        min="0"
+        max="100"
+        value="50"
+        aria-label="スロー再生の速度"
+      >
+    </div>
+
+    <span>速い</span>
+  </div>
+
+</section>
+
+<section class="panel">
+
+  <div class="heading">
+    <span>タイムストレッチング</span>
+
+    <div class="heading-right">
+      <output class="blue" id="sout">1.00×</output>
+
+      <button
+        class="play"
+        id="splay"
+        type="button"
+        aria-label="タイムストレッチングを再生"
+        disabled>
+      </button>
+    </div>
+  </div>
+
+  <canvas id="sc"></canvas>
+
+  <div class="control">
+    <span>遅い</span>
+
+    <div class="slider-wrap">
+      <input
+        id="s"
+        type="range"
+        min="0"
+        max="100"
+        value="50"
+        aria-label="タイムストレッチングの速度"
+      >
+    </div>
+
+    <span>速い</span>
+  </div>
+
+</section>
+
+<div id="status" role="status" aria-live="polite"></div>
+
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const v = document.getElementById("v");
+  const s = document.getElementById("s");
+
+  const vc = document.getElementById("vc");
+  const sc = document.getElementById("sc");
+
+  const vo = document.getElementById("vout");
+  const so = document.getElementById("sout");
+
+  const vp = document.getElementById("vplay");
+  const sp = document.getElementById("splay");
+
+  const fileInput = document.getElementById("file");
+  const filename = document.getElementById("filename");
+  const status = document.getElementById("status");
+
+  const va = new Audio();
+  const sa = new Audio();
+
+  va.preload = "auto";
+  sa.preload = "auto";
+
+  va.loop = true;
+  sa.loop = true;
+
+  let objectURL = null;
+
+  let phaseV = 0;
+  let phaseS = 0;
+
+  let last = performance.now();
+
+  const playIcon = `
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 4.5v15l12-7.5z"/>
+    </svg>
+  `;
+
+  const pauseIcon = `
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 4h4v16H6zm8 0h4v16h-4z"/>
+    </svg>
+  `;
+
+  // スライダーの値を再生速度に変換
+  function rate(slider) {
+    const x = Number(slider.value);
+
+    if (x <= 50) {
+      return 0.5 + x / 100;
+    }
+
+    return 1 + (x - 50) / 50;
+  }
+
+  // 音高補正の切り替え
+  function setPitchPreservation(audio, enabled) {
+    if ("preservesPitch" in audio) {
+      audio.preservesPitch = enabled;
+    }
+
+    if ("webkitPreservesPitch" in audio) {
+      audio.webkitPreservesPitch = enabled;
+    }
+  }
+
+  // 再生速度の更新
+  function applyRates() {
+    const vr = rate(v);
+    const sr = rate(s);
+
+    vo.textContent = vr.toFixed(2) + "×";
+    so.textContent = sr.toFixed(2) + "×";
+
+    va.playbackRate = vr;
+    sa.playbackRate = sr;
+
+    // スロー再生：音高補正なし
+    setPitchPreservation(va, false);
+
+    // タイムストレッチング：音高補正あり
+    setPitchPreservation(sa, true);
+  }
+
+  // 再生ボタンの表示
+  function syncButton(button, audio, name) {
+    const playing = !audio.paused;
+
+    button.innerHTML = playing ? pauseIcon : playIcon;
+
+    button.setAttribute(
+      "aria-label",
+      name + (playing ? "を一時停止" : "を再生")
+    );
+
+    button.setAttribute("aria-pressed", String(playing));
+  }
+
+  // 再生・一時停止
+  async function toggle(audio, button, name) {
+    if (!objectURL) return;
+
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+
+    try {
+      await audio.play();
+      status.textContent = "";
+    } catch (err) {
+      status.textContent =
+        "再生できませんでした。音声ファイルを確認してください。";
+      console.error(err);
+    }
+
+    syncButton(button, audio, name);
+  }
+
+  vp.addEventListener("click", () => {
+    toggle(va, vp, "スロー再生");
+  });
+
+  sp.addEventListener("click", () => {
+    toggle(sa, sp, "タイムストレッチング");
+  });
+
+  for (const [audio, button, name] of [
+    [va, vp, "スロー再生"],
+    [sa, sp, "タイムストレッチング"]
+  ]) {
+    for (const event of ["play", "pause", "ended"]) {
+      audio.addEventListener(event, () => {
+        syncButton(button, audio, name);
+      });
+    }
+
+    audio.addEventListener("error", () => {
+      if (objectURL) {
+        status.textContent =
+          "音声を読み込めませんでした。別のMP3またはWAVを試してください。";
+      }
+    });
+  }
+
+  // 音声ファイル読み込み
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files && fileInput.files[0];
+
+    if (!file) return;
+
+    va.pause();
+    sa.pause();
+
+    va.removeAttribute("src");
+    sa.removeAttribute("src");
+
+    va.load();
+    sa.load();
+
+    if (objectURL) {
+      URL.revokeObjectURL(objectURL);
+    }
+
+    objectURL = URL.createObjectURL(file);
+
+    va.src = objectURL;
+    sa.src = objectURL;
+
+    filename.textContent = file.name;
+    status.textContent = "";
+
+    vp.disabled = false;
+    sp.disabled = false;
+
+    applyRates();
+
+    syncButton(vp, va, "スロー再生");
+    syncButton(sp, sa, "タイムストレッチング");
+  });
+
+  v.addEventListener("input", applyRates);
+  s.addEventListener("input", applyRates);
+
+  // 正弦波描画
+  function draw(canvas, cycles, phase, color) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+
+    if (w <= 0) return;
+
+    const dpr = Math.min(
+      window.devicePixelRatio || 1,
+      2
+    );
+
+    const cw = Math.round(w * dpr);
+    const ch = Math.round(h * dpr);
+
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    // 中心線
+    ctx.strokeStyle = "#e6eaf0";
+    ctx.lineWidth = 1;
+
+    ctx.beginPath();
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w, h / 2);
+    ctx.stroke();
+
+    // 正弦波
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = "round";
+
+    ctx.beginPath();
+
+    for (let x = 0; x <= w; x += 2) {
+      const y =
+        h / 2 -
+        Math.sin(
+          2 * Math.PI * cycles * x / w + phase
+        ) * h * 0.37;
+
+      if (x === 0) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+
+    ctx.stroke();
+  }
+
+  // アニメーション
+  function frame(now) {
+    const dt = Math.min(
+      Math.max((now - last) / 1000, 0),
+      0.06
+    );
+
+    last = now;
+
+    const vr = rate(v);
+    const sr = rate(s);
+
+    // スロー再生
+    if (!va.paused) {
+      phaseV += dt * 2 * Math.PI * 1.5 * vr;
+      phaseV %= 2 * Math.PI;
+    }
+
+    // タイムストレッチング
+    if (!sa.paused) {
+      phaseS += dt * 2 * Math.PI * 1.5 * sr;
+      phaseS %= 2 * Math.PI;
+    }
+
+    // スロー再生：周波数も変化
+    draw(
+      vc,
+      8 * vr,
+      phaseV,
+      "#d17c30"
+    );
+
+    // タイムストレッチング：周波数一定
+    draw(
+      sc,
+      8,
+      phaseS,
+      "#3979b5"
+    );
+
+    requestAnimationFrame(frame);
+  }
+
+  applyRates();
+
+  syncButton(vp, va, "スロー再生");
+  syncButton(sp, sa, "タイムストレッチング");
+
+  requestAnimationFrame(frame);
+
+  window.addEventListener("pagehide", () => {
+    va.pause();
+    sa.pause();
+
+    if (objectURL) {
+      URL.revokeObjectURL(objectURL);
+    }
+  });
+
+})();
+</script>
+
+</body>
+</html>
